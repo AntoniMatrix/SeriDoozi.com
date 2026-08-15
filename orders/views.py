@@ -1,6 +1,7 @@
+import http
+
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
-from .forms import OrderForm, OrderItemFormSet
 from .models import Order, OrderStatus, OrderItem, OrderFile, OrderItemVipSize, OrderMessage, Payment, Invoice, InvoiceItem, PaymentStatus, PaymentStage
 from django.db import transaction
 from django.contrib import messages
@@ -206,6 +207,83 @@ def create_order_page(request):
                     description="Sample image",
                 )
 
+            
+        # User SMS API
+        
+        conn = http.client.HTTPSConnection("api.sms.ir")
+        
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "text/plain",
+            "X-API-KEY": settings.SMS_API_KEY,
+        }
+
+        phone = order.customer.phone
+
+        payload = json.dumps({
+            "mobile": phone,
+            "templateId": "893663",
+            "parameters": [
+                
+                {
+                    "name": "NAME",
+                    "value": order.customer.first_name
+                },
+                {
+                    "name": "ORDERID",
+                    "value": order.pk
+                },
+                {
+                    "name": "PHONE",
+                    "value": phone
+                }
+            ]
+        })
+
+        conn.request(
+            "POST",
+            "/v1/send/verify",
+            payload,
+            headers
+        )
+
+        res = conn.getresponse()
+        data = res.read()
+
+        print(phone, data.decode("utf-8"))
+
+        #Admin SMS API
+
+        phones = settings.SMS_NUMBERS.split(",")
+    
+        for phone in phones:
+
+
+            payload = json.dumps({
+                "mobile": phone,
+                "templateId": "606869",
+                "parameters": [
+                    {
+                        "name": "ORDERID",
+                        "value": order.pk
+                    },
+                ]
+            })
+
+            conn.request(
+                "POST",
+                "/v1/send/verify",
+                payload,
+                headers
+            )
+
+            res = conn.getresponse()
+            data = res.read()
+
+            print(phone, data.decode("utf-8"))
+
+            conn.close()
+
         # ✅ پایان موفق
         return redirect("/orders/")
 
@@ -239,6 +317,81 @@ def send_message(request, order_id):
         sender=request.user,
         body=text,
     )
+
+    # SMS API
+    
+    conn = http.client.HTTPSConnection("api.sms.ir")
+    
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "text/plain",
+        "X-API-KEY": settings.SMS_API_KEY,
+    }
+
+    if request.user.is_staff:
+        phone = order.customer.phone
+
+        payload = json.dumps({
+            "mobile": phone,
+            "templateId": "200011",
+            "parameters": [
+                
+                {
+                    "name": "NAME",
+                    "value": order.customer.first_name
+                },
+                {
+                    "name": "ORDERID",
+                    "value": order_id
+                },
+            ]
+        })
+
+        conn.request(
+            "POST",
+            "/v1/send/verify",
+            payload,
+            headers
+        )
+
+        res = conn.getresponse()
+        data = res.read()
+
+        print(phone, data.decode("utf-8"))
+    else:
+
+        phones = settings.SMS_NUMBERS.split(",")
+    
+        for phone in phones:
+
+
+            payload = json.dumps({
+                "mobile": phone,
+                "templateId": "859376",
+                "parameters": [
+                    {
+                        "name": "ORDERID",
+                        "value": order_id
+                    }
+                ]
+            })
+
+            conn.request(
+                "POST",
+                "/v1/send/verify",
+                payload,
+                headers
+            )
+
+            res = conn.getresponse()
+            data = res.read()
+
+            print(phone, data.decode("utf-8"))
+
+            conn.close()
+        
+
+    #return message Response
 
     return JsonResponse({
         "status": "success",
@@ -395,6 +548,44 @@ def payment_verify(request):
                 order.stage_num = 5
 
         order.save(update_fields=["stage_num"])
+
+        conn = http.client.HTTPSConnection("api.sms.ir")
+        
+        phones = settings.SMS_NUMBERS.split(",")
+
+        headers = {
+                    "Content-Type": "application/json",
+                    "Accept": "text/plain",
+                    "X-API-KEY": settings.SMS_API_KEY,
+                }
+    
+        for phone in phones:
+
+
+            payload = json.dumps({
+                "mobile": phone,
+                "templateId": "606869",
+                "parameters": [
+                    {
+                        "name": "ORDERID",
+                        "value": order.pk
+                    },
+                ]
+            })
+
+            conn.request(
+                "POST",
+                "/v1/send/verify",
+                payload,
+                headers
+            )
+
+            res = conn.getresponse()
+            data = res.read()
+
+            print(phone, data.decode("utf-8"))
+
+            conn.close()
 
         return redirect('orders:detail', order_id=payment.order_id)
 

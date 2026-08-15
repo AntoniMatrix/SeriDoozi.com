@@ -306,7 +306,7 @@ CONTENT_SECURITY_POLICY = {
 # SEO / Site config (editable)
 # ----------------------------
 
-SITE_NAME = "ریکوردو | سری دوزی عمده پوشاک"
+SITE_NAME = "ریکوردو | کارگاه سری دوزی عمده پوشاک"
 SITE_URL = os.environ.get("SITE_URL")
 SITE_DEFAULT_DESCRIPTION = "ثبت سفارش سری‌دوزی، دریافت پیش‌فاکتور، پیگیری تولید و مدیریت سفارش‌های کارگاه."
 SITE_DEFAULT_OG_IMAGE = os.environ.get("SITE_DEFAULT_OG_IMAGE")
@@ -356,3 +356,5 @@ else:
     ZARINPAL_VERIFY_URL = os.environ.get("ZARINPAL_VERIFY_URL")
     ZARINPAL_STARTPAY_URL = os.environ.get("ZARINPAL_STARTPAY_URL")
 
+SMS_API_KEY = os.environ.get("SMS_API_KEY")
+SMS_NUMBERS = os.environ.get("SMS_NUMBERS")

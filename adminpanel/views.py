@@ -20,7 +20,7 @@ from django.views.decorators.http import require_http_methods
 
 from core.models import SitePage, ContactMessage
 import json
-
+import http
 
 import os
 from django.conf import settings
@@ -100,6 +100,44 @@ def cancel_order(request, order_id):
     order.payments.exclude(status='PAID').update(status='INACTIVE')
     order.status = OrderStatus.CANCELED
     order.save()
+
+    conn = http.client.HTTPSConnection("api.sms.ir")
+    
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "text/plain",
+        "X-API-KEY": settings.SMS_API_KEY,
+    }
+
+    phone = order.customer.phone
+
+    payload = json.dumps({
+        "mobile": phone,
+        "templateId": "897633",
+        "parameters": [
+            
+            {
+                "name": "NAME",
+                "value": order.customer.first_name
+            },
+            {
+                "name": "ORDERID",
+                "value": order.pk
+            },
+        ]
+    })
+
+    conn.request(
+        "POST",
+        "/v1/send/verify",
+        payload,
+        headers
+    )
+
+    res = conn.getresponse()
+    data = res.read()
+
+    print(phone, data.decode("utf-8"))
 
     return redirect('orders:detail', order_id=order.id)
  
@@ -196,6 +234,50 @@ def change_status(request, order_id):
             order.status = new_status
             order.save(update_fields=['status'])
             messages.success(request, 'وضعیت سفارش با موفقیت تغییر کرد.')
+
+            if new_status in ['REVIEW', 'PRODUCTION']:
+                conn = http.client.HTTPSConnection("api.sms.ir")
+        
+                headers = {
+                    "Content-Type": "application/json",
+                    "Accept": "text/plain",
+                    "X-API-KEY": settings.SMS_API_KEY,
+                }
+
+                phone = order.customer.phone
+
+                payload = json.dumps({
+                    "mobile": phone,
+                    "templateId": "260444",
+                    "parameters": [
+                        
+                        {
+                            "name": "NAME",
+                            "value": order.customer.first_name
+                        },
+                        {
+                            "name": "ORDERID",
+                            "value": order.pk
+                        },
+                        {
+                            "name": "STATUS",
+                            "value": "درحال بررسی" if "REVIEW" else "درحال تولید"
+                        }
+                    ]
+                })
+
+                conn.request(
+                    "POST",
+                    "/v1/send/verify",
+                    payload,
+                    headers
+                )
+
+                res = conn.getresponse()
+                data = res.read()
+
+                print(phone, data.decode("utf-8"))
+
         else:
             messages.error(request, 'وضعیت انتخاب شده معتبر نیست.')
         
