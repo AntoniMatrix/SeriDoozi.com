@@ -564,12 +564,20 @@ def payment_verify(request):
 
             payload = json.dumps({
                 "mobile": phone,
-                "templateId": "606869",
+                "templateId": "869922",
                 "parameters": [
+                    {
+                        "name": "NAME",
+                        "value": order.customer.first_name + order.customer.last_name
+                    },
                     {
                         "name": "ORDERID",
                         "value": order.pk
                     },
+                    {
+                        "name": "TITLE",
+                        "value": payment.get_stage_display()
+                    }
                 ]
             })
 

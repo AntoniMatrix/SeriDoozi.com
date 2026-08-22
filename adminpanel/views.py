@@ -87,6 +87,48 @@ def active_payments(request, payment_id):
     order = get_object_or_404(Order, id=payment.order.pk)
     order.status = OrderStatus.QUOTED
     order.save(update_fields=["status"])
+
+    conn = http.client.HTTPSConnection("api.sms.ir")
+            
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "text/plain",
+        "X-API-KEY": settings.SMS_API_KEY,
+    }
+
+    phone = order.customer.phone
+
+    payload = json.dumps({
+        "mobile": phone,
+        "templateId": "260444",
+        "parameters": [
+            
+            {
+                "name": "NAME",
+                "value": order.customer.first_name
+            },
+            {
+                "name": "ORDERID",
+                "value": order.pk
+            },
+            {
+                "name": "STATUS",
+                "value": "در انتظار پرداخت"
+            }
+        ]
+    })
+
+    conn.request(
+        "POST",
+        "/v1/send/verify",
+        payload,
+        headers
+    )
+
+    res = conn.getresponse()
+    data = res.read()
+
+    print(phone, data.decode("utf-8"))
     
     return redirect('orders:detail', order_id=payment.order.id)
 
@@ -213,6 +255,51 @@ def create_invoice(request, order_id):
         order.status = OrderStatus.QUOTED
         order.save(update_fields=["status"])
 
+        if invoice_type == "EXECUTION":
+
+            conn = http.client.HTTPSConnection("api.sms.ir")
+                   
+            headers = {
+                "Content-Type": "application/json",
+                "Accept": "text/plain",
+                "X-API-KEY": settings.SMS_API_KEY,
+            }
+
+            phone = order.customer.phone
+
+            payload = json.dumps({
+                "mobile": phone,
+                "templateId": "260444",
+                "parameters": [
+                    
+                    {
+                        "name": "NAME",
+                        "value": order.customer.first_name
+                    },
+                    {
+                        "name": "ORDERID",
+                        "value": order.pk
+                    },
+                    {
+                        "name": "STATUS",
+                        "value": "در انتظار پرداخت"
+                    }
+                ]
+            })
+
+            conn.request(
+                "POST",
+                "/v1/send/verify",
+                payload,
+                headers
+            )
+
+            res = conn.getresponse()
+            data = res.read()
+
+            print(phone, data.decode("utf-8"))
+
+
         messages.success(request, f"فاکتور #{invoice.id} با موفقیت ایجاد شد.")
         return redirect("panel:detail", order_id=order_id)
 
@@ -261,7 +348,7 @@ def change_status(request, order_id):
                         },
                         {
                             "name": "STATUS",
-                            "value": "درحال بررسی" if "REVIEW" else "درحال تولید"
+                            "value":  order.get_status_display()
                         }
                     ]
                 })
