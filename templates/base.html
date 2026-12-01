@@ -233,9 +233,10 @@
               {% if BUSINESS.address.addressLocality %}،{{ BUSINESS.address.streetAddress }}.{% endif %}
             </li>
             <li><i class="bi bi-telephone"></i> 
-              <a href="tel:{{ BUSINESS.mobile|escapejs }}" style="direction: ltr; display: flex; flex-direction: row-reverse;" class=" en-font">{{ BUSINESS.mobile|escapejs }}</a>
-            
               <a href="tel:{{ BUSINESS.telephone|escapejs }}" style="direction: ltr; display: flex; flex-direction: row-reverse;" class=" en-font">{{ BUSINESS.telephone|escapejs }}</a>
+            </li>
+            <li><i class="bi bi-mobile"></i> 
+              <a href="tel:{{ BUSINESS.mobile|escapejs }}" style="direction: ltr; display: flex; flex-direction: row-reverse;" class=" en-font">{{ BUSINESS.mobile|escapejs }}</a>
             </li>
             <li><i class="bi bi-envelope"></i><a href="mailto:{{ BUSINESS.email|escapejs }}" class="en-font">{{ BUSINESS.email|escapejs }}</a></li>
             <li><i class="bi bi-clock"></i> شنبه تا پنجشنبه — ۹ تا ۱۸</li>
