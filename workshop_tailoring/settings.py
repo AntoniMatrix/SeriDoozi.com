@@ -315,6 +315,7 @@ BUSINESS = {
     "name": SITE_NAME,
     "type": "LocalBusiness",
     "telephone": os.environ.get("BUSINESS_PHONE"),
+    "mobile": os.environ.get("BUSINESS_MOBILE"),
     "email": os.environ.get("BUSINESS_EMAIL"),
     "address": {
         "streetAddress": "تهرانپارس بلوار پروین خیابان 196شرقی خیابان 133جنوبی پلاک127",
